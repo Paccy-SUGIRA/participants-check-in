@@ -1,0 +1,38 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Manage Users{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>User Management</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.username }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.role }}</td>
+                <td>{% if user.is_frozen %}Frozen{% else %}Active{% endif %}</td>
+                <td>
+                    <form method="post" action="{% url 'toggle_freeze_user' user.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm {% if user.is_frozen %}btn-success{% else %}btn-warning{% endif %}">
+                            {% if user.is_frozen %}Unfreeze{% else %}Freeze{% endif %}
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

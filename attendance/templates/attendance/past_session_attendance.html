@@ -1,0 +1,37 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Past Session Attendance{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Past Session Attendance</h2>
+    <h3>{{ session.course_name }} - {{ session.date }}</h3>
+    <p>Time: {{ session.start_time }} to {{ session.end_time }}</p>
+    <p>Department: {{ session.department }}</p>
+    <p>Option: {{ session.option }}</p>
+    <p>Class and Level: {{ session.class_and_level }}</p>
+    <p>Total Attendances: {{ total_attendances }}</p>
+    <p>Total Absences: {{ total_absences }}</p>
+
+    <h4>Students Who Attended</h4>
+    <ul>
+    {% for student in attended_students %}
+        <li>{{ student.username  }} ({{ student.registration_number }})</li>
+    {% empty %}
+        <li>No students attended this session.</li>
+    {% endfor %}
+    </ul>
+
+    <h4>Students Who Did Not Attend</h4>
+    <ul>
+    {% for student in absent_students %}
+        <li>{{ student.username  }} ({{ student.registration_number }})</li>
+    {% empty %}
+        <li>All enrolled students attended this session.</li>
+    {% endfor %}
+    </ul>
+
+    <a href="{% url 'staff_dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+</div>
+{% endblock %}
+

@@ -1,0 +1,21 @@
+<h1>Announcements</h1>
+
+<h2>Admin Announcements</h2>
+<ul>
+    {% for announcement in admin_announcements %}
+    <li><strong>{{ announcement.title }}</strong> by {{ announcement.created_by }} on {{ announcement.created_at|date:"M d, Y H:i" }}: {{ announcement.message }}</li>
+
+    {% empty %}
+        <li>No admin announcements available.</li>
+    {% endfor %}
+</ul>
+
+<h2>Staff Announcements</h2>
+<ul>
+    {% for announcement in staff_announcements %}
+    <li><strong>{{ announcement.title }}</strong> by {{ announcement.created_by }} on {{ announcement.created_at|date:"M d, Y H:i" }}: {{ announcement.message }}</li>
+
+    {% empty %}
+        <li>No staff announcements available.</li>
+    {% endfor %}
+</ul>

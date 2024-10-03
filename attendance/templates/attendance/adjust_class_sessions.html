@@ -1,0 +1,83 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Adjust Class Sessions{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>Adjust Class Sessions</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Course Name</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Lecturer</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for session in sessions %}
+            <tr>
+                <td>{{ session.course_name }}</td>
+                <td>{{ session.date }}</td>
+                <td>{{ session.start_time }} - {{ session.end_time }}</td>
+                <td>{{ session.lecturer.get_full_name }}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editModal{{ session.id }}">
+                        Edit
+                    </button>
+                    <form method="post" style="display: inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="session_id" value="{{ session.id }}">
+                        <input type="hidden" name="action" value="delete">
+                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <!-- Edit Modal for each session -->
+            <div class="modal fade" id="editModal{{ session.id }}" tabindex="-1" aria-labelledby="editModalLabel{{ session.id }}" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="editModalLabel{{ session.id }}">Edit Session</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="modal-body">
+                                <input type="hidden" name="session_id" value="{{ session.id }}">
+                                <input type="hidden" name="action" value="update">
+                                <div class="mb-3">
+                                    <label for="course_name{{ session.id }}" class="form-label">Course Name</label>
+                                    <input type="text" class="form-control" id="course_name{{ session.id }}" name="course_name" value="{{ session.course_name }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="date{{ session.id }}" class="form-label">Date</label>
+                                    <input type="date" class="form-control" id="date{{ session.id }}" name="date" value="{{ session.date|date:'Y-m-d' }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="start_time{{ session.id }}" class="form-label">Start Time</label>
+                                    <input type="time" class="form-control" id="start_time{{ session.id }}" name="start_time" value="{{ session.start_time|time:'H:i' }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="end_time{{ session.id }}" class="form-label">End Time</label>
+                                    <input type="time" class="form-control" id="end_time{{ session.id }}" name="end_time" value="{{ session.end_time|time:'H:i' }}">
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                <button type="submit" class="btn btn-primary">Save changes</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <tr>
+                <td colspan="5">No class sessions found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

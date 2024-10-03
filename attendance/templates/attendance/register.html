@@ -1,0 +1,131 @@
+{% extends 'attendance/base.html' %}
+{% load static %}
+
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header text-center">
+                    <h2>Register</h2>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                    <div class="alert alert-info" role="alert">
+                        <ul class="list-unstyled mb-0">
+                            {% for message in messages %}
+                            <li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <form method="post">
+                        {% csrf_token %}
+                        {{ form.non_field_errors }}
+                        
+                        {% for field in form %}
+                            {% if field.name != 'department' and field.name != 'option' and field.name != 'class_and_level' %}
+                                <div class="form-group mb-3">
+                                    {{ field.label_tag }}
+                                    {{ field }}
+                                    {% if field.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ field.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+
+                        <div class="form-group mb-3">
+                            <label for="id_department">Department:</label>
+                            <select name="department" id="id_department" class="form-control" required>
+                                <option value="">Select Department</option>
+                                {% for department in departments %}
+                                    <option value="{{ department.id }}">{{ department.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label for="id_option">Option:</label>
+                            <select name="option" id="id_option" class="form-control" required disabled>
+                                <option value="">Select Option</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label for="id_class_and_level">Class and Level:</label>
+                            <select name="class_and_level" id="id_class_and_level" class="form-control" required disabled>
+                                <option value="">Select Class and Level</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Register</button>
+                    </form>
+
+                    <p class="text-center mt-3">Already have an account? <a href="{% url 'login' %}">Login here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function() {
+
+            $('#id_department').change(function() {
+                var departmentId = $(this).val();
+                if (departmentId) {
+                    $.ajax({
+                        url: '{% url "get_options" %}',
+                        data: {
+                            'department_id': departmentId
+                        },
+                        success: function(data) {
+                            $('#id_option').html('<option value="">Select Option</option>');
+                            $('#id_class_and_level').html('<option value="">Select Class and Level</option>');
+                            $('#id_option').prop('disabled', false);
+                            $('#id_class_and_level').prop('disabled', true);
+                            $.each(data, function(index, item) {
+                                $('#id_option').append('<option value="' + item.id + '">' + item.name + '</option>');
+                            });
+                        }
+                    });
+                } else {
+                    $('#id_option').html('<option value="">Select Option</option>');
+                    $('#id_class_and_level').html('<option value="">Select Class and Level</option>');
+                    $('#id_option').prop('disabled', true);
+                    $('#id_class_and_level').prop('disabled', true);
+                }
+            });
+
+            $('#id_option').change(function() {
+                var optionId = $(this).val();
+                if (optionId) {
+                    $.ajax({
+                        url: '{% url "get_class_and_levels" %}',
+                        data: {
+                            'option_id': optionId
+                        },
+                        success: function(data) {
+                            $('#id_class_and_level').html('<option value="">Select Class and Level</option>');
+                            $('#id_class_and_level').prop('disabled', false);
+                            $.each(data, function(index, item) {
+                                $('#id_class_and_level').append('<option value="' + item.id + '">' + item.name + '</option>');
+                            });
+                        }
+                    });
+                } else {
+                    $('#id_class_and_level').html('<option value="">Select Class and Level</option>');
+                    $('#id_class_and_level').prop('disabled', true);
+                }
+            });
+        });
+        
+    </script>
+{% endblock %}

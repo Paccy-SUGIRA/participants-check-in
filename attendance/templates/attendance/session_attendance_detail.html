@@ -1,0 +1,48 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Session Attendance Detail{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>Session Attendance Detail</h2>
+    <h3>{{ session.course_name }} - {{ session.date }}</h3>
+    <p>Time: {{ session.start_time|time:"H:i" }} - {{ session.end_time|time:"H:i" }}</p>
+
+    <div class="mt-4">
+        <h4>Attendance Summary</h4>
+        <p>Present: {{ present_students }} / {{ total_students }}</p>
+        <p>Attendance Rate: {{ attendance_rate }}%</p>
+    </div>
+
+
+    <div class="mt-4">
+        <h4>Student Attendance List</h4>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Student Name</th>
+                    <th>Department</th>
+                    <th>Option</th>
+                    <th>Class</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student_data in students %}
+                <tr>
+                    <td>{{ student_data.student.get_full_name|default:student_data.student.username }}</td>
+                    <td>{{ student_data.student.department.name }}</td>
+                    <td>{{ student_data.student.option.name }}</td>
+                    <td>{{ student_data.student.class_and_level.name }}</td>
+                    <td>{{ student_data.status }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">No students found for this session.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+</div>    
+{% endblock %}

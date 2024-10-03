@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Session Detail</h2>
+<h3>{{ session.course_name }}</h3>
+<p>Date: {{ session.date }}</p>
+<p>Time: {{ session.start_time }} - {{ session.end_time }}</p>
+<p>Total Attendances: {{ total_attendances }}</p>
+
+{% if not session.second_scan_required %}
+    <form method="post" action="{% url 'enable_second_scan' session.id %}">
+        {% csrf_token %}
+        <button type="submit">Enable Second Scan</button>
+    </form>
+{% else %}
+    <p>Second scan is enabled. Start time: {{ session.second_scan_start_time }}</p>
+{% endif %}
+
+<h4>Attendances</h4>
+<ul>
+{% for attendance in attendances %}
+    <li>
+        {{ attendance.student.get_full_name }} 
+        (Entry: {{ attendance.entry_time|time:"H:i" }}
+        {% if attendance.exit_time %}
+        , Exit: {{ attendance.exit_time|time:"H:i" }}
+        {% endif %})
+    </li>
+{% empty %}
+    <li>No attendances recorded yet.</li>
+{% endfor %}
+</ul>
+{% endblock %}

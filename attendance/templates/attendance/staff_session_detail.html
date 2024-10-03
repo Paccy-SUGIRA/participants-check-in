@@ -1,0 +1,8 @@
+{% if not session.second_scan_required %}
+    <form method="post" action="{% url 'enable_second_scan' session.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-warning">Enable Second Scan</button>
+    </form>
+{% else %}
+    <p>Second scan is enabled.</p>
+{% endif %}

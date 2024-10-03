@@ -1,0 +1,41 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Manage Deletion Requests{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Manage Deletion Requests</h2>
+
+<form method="post">
+    {% csrf_token %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Select</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in deletion_requests %}
+            <tr>
+                <td>{{ user.username }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.role }}</td>
+                <td>
+                    <input type="checkbox" name="user_ids" value="{{ user.id }}">
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">No deletion requests at this time.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="mt-3">
+        <button type="submit" name="action" value="delete" class="btn btn-danger">Delete Selected</button>
+        <button type="submit" name="action" value="reject" class="btn btn-secondary">Reject Selected</button>
+    </div>
+</form>
+{% endblock %}

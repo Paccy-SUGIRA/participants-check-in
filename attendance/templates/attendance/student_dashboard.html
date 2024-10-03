@@ -1,0 +1,244 @@
+{% extends 'attendance/base.html' %}
+
+{% load static %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+
+
+{% block extra_css %}
+<style>
+    .scrollable-sessions {
+        max-height: 400px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #888 #f1f1f1;
+    }
+    .scrollable-sessions::-webkit-scrollbar {
+        width: 6px;
+    }
+    .scrollable-sessions::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+    .scrollable-sessions::-webkit-scrollbar-thumb {
+        background: #888;
+    }
+    .scrollable-sessions::-webkit-scrollbar-thumb:hover {
+        background: #555;
+    }
+</style>
+{% endblock %}
+
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3 bg-light p-3" id="sidebar">
+            <div class="sticky-top">
+                <div class="list-group">
+                    <a href="{% url 'home' %}" class="list-group-item list-group-item-action bg-primary text-white" aria-label="Home">
+                        Home
+                    </a>
+                    <a href="{% url 'student_course_attendance_overview' %}" class="list-group-item list-group-item-action bg-warning text-white" aria-label="Course Attendance Overview">
+                        Course Attendance Overview
+                    </a>
+                    <a href="{% url 'edit_profile' %}" class="list-group-item list-group-item-action bg-info text-white" aria-label="Edit Profile">
+                        Edit Profile
+                    </a>
+                    <a href="{% url 'request_account_deletion' %}" class="list-group-item list-group-item-action bg-danger text-white" aria-label="Request Account Deletion">
+                        Request Account Deletion
+                    </a>
+                </div>
+                <br><br><br><br><br>
+                <br><br><br><br><br>
+
+            <!-- QR Code Scanner section -->
+            <section class="mb-5">
+                <h3 class="mb-3">Scan QR Code</h3>
+                <div id="reader"></div>
+                <div id="result"></div>
+            </section>
+            </div>
+        </div>
+
+            <!-- Main Content -->
+            <div class="col-md-9">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Student Dashboard</h2>
+                    
+                    <!-- Notification Bell -->
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-warning position-relative" id="notificationBell" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-bell-fill fs-5"></i>
+                            {% if unread_notifications > 0 %}
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                {{ unread_notifications }}
+                                <span class="visually-hidden">unread messages</span>
+                            </span>
+                            {% endif %}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end p-3" aria-labelledby="notificationBell" style="width: 300px;">
+                            <li class="dropdown-header">Recent Announcements</li>
+                            {% for notification in notifications %}
+                            <li>
+                                <a class="dropdown-item" href="{{ notification.link }}">
+                                    {{ notification.message|truncatewords:7 }}
+                                    <br><small class="text-muted">{{ notification.created_at|date:"M d, Y H:i" }}</small>
+                                </a>
+                            </li>
+                            {% empty %}
+                            <li class="dropdown-item">No new announcements</li>
+                            {% endfor %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item text-center" href="{% url 'view_announcements' %}">See all announcements</a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+    
+                {% if messages %}
+                <div class="messages">
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+    
+                <p class="lead">Welcome, {{ user.username }} (Student)</p>
+    
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card border-primary" style="padding: 20px;">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary">Department</h5>
+                                <p class="card-text">{{ user.department.name|default:"N/A" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-success" style="padding: 8px;">
+                            <div class="card-body">
+                                <h5 class="card-title text-success">Option</h5>
+                                <p class="card-text">{{ user.option.name|default:"N/A" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-info" style="padding: 19px;">
+                            <div class="card-body">
+                                <h5 class="card-title text-info">Class and Level</h5>
+                                <p class="card-text">{{ user.class_and_level.name|default:"N/A" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-warning" style="padding: 16px;">
+                            <div class="card-body">
+                                <h5 class="card-title text-warning">Attendance Rate</h5>
+                                <p class="card-text">{{ attendance_rate }}%</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+    
+                
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <div class="card upcoming-sessions-card">
+                        <div class="card-header bg-success text-white">
+                            Upcoming Sessions
+                        </div>
+                        <div class="scrollable-sessions">
+                            <ul class="list-group list-group-flush">
+                                {% for session in upcoming_sessions %}
+                                <li class="list-group-item">
+                                    <h5 class="card-title">{{ session.course_name }}</h5>
+                                    <p class="card-text">{{ session.date }} - {{ session.start_time }} to {{ session.end_time }}</p>
+                                    <p class="card-text">
+                                        Department: {{ session.department.name|default:"N/A" }} |
+                                        Option: {{ session.option.name|default:"N/A" }} |
+                                        Class: {{ session.class_and_level.name|default:"N/A" }}
+                                    </p>
+                                </li>
+                                {% empty %}
+                                <li class="list-group-item">No upcoming sessions.</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <div class="card past-sessions-card">
+                        <div class="card-header bg-info text-white">
+                            Past Sessions
+                        </div>
+                        <div class="scrollable-sessions">
+                            <ul class="list-group list-group-flush">
+                                {% for session in past_sessions %}
+                                <li class="list-group-item">
+                                    <strong>{{ session.course_name }}</strong><br>
+                                    <small class="text-muted">{{ session.date|date:"Y-m-d" }} {{ session.start_time|time:"H:i" }}-{{ session.end_time|time:"H:i" }}</small><br>
+                                    <small>
+                                        Department: {{ session.department.name|default:"N/A" }} |
+                                        Option: {{ session.option.name|default:"N/A" }}
+                                    </small><br>
+                                    <small class="text-{% if session.attendance_status == 'Present' %}success{% else %}danger{% endif %}">
+                                        Status: {{ session.attendance_status }}
+                                    </small>
+                                </li>
+                                {% empty %}
+                                <li class="list-group-item">No past sessions.</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+            
+    
+
+
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script>
+    function onScanSuccess(decodedText, decodedResult) {
+        console.log(`Raw scanned data: ${decodedText}`);
+        
+        fetch('{% url "student_dashboard" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ qr_data: decodedText })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert(`Error: ${data.message}`);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while marking attendance');
+        });
+    }
+    
+    let html5QrcodeScanner = new Html5QrcodeScanner(
+        "reader", { fps: 10, qrbox: 250 }
+    );
+    html5QrcodeScanner.render(onScanSuccess);
+    </script>
+    {% endblock %}

@@ -1,0 +1,70 @@
+{% extends 'attendance/base.html' %}
+
+{% block content %}
+<h2>Create Class Session</h2>
+<form method="post" id="class-session-form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+        <div class="form-group">
+            {{ field.label_tag }}
+            {{ field }}
+            {{ field.errors }}
+        </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Create Session</button>
+</form>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function() {
+        function updateOptions() {
+            var departmentId = $('#id_department').val();
+            if (departmentId) {
+                $.ajax({
+                    url: '{% url "get_options" %}',
+                    data: {
+                        'department_id': departmentId
+                    },
+                    success: function(data) {
+                        var optionField = $('#id_option');
+                        optionField.empty();
+                        optionField.append('<option value="">---------</option>');
+                        $.each(data, function(index, item) {
+                            optionField.append('<option value="' + item.id + '">' + item.name + '</option>');
+                        });
+                        optionField.trigger('change');
+                    }
+                });
+            }
+        }
+
+        function updateClassAndLevels() {
+            var optionId = $('#id_option').val();
+            if (optionId) {
+                $.ajax({
+                    url: '{% url "get_class_and_levels" %}',
+                    data: {
+                        'option_id': optionId
+                    },
+                    success: function(data) {
+                        var classAndLevelField = $('#id_class_and_level');
+                        classAndLevelField.empty();
+                        classAndLevelField.append('<option value="">---------</option>');
+                        $.each(data, function(index, item) {
+                            classAndLevelField.append('<option value="' + item.id + '">' + item.name + '</option>');
+                        });
+                    }
+                });
+            }
+        }
+
+        $('#id_department').change(updateOptions);
+        $('#id_option').change(updateClassAndLevels);
+
+        // Initial call to populate options if department is pre-selected
+        updateOptions();
+    });
+    
+</script>
+{% endblock %}

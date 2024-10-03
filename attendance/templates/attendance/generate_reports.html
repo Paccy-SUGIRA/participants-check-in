@@ -1,0 +1,228 @@
+{% extends 'attendance/base.html' %}
+{% load static %}>
+{% block content %}
+<div class="container mx-auto px-4">
+    <h1 class="text-2xl font-bold mb-4">Attendance Reports</h1>
+    <div>
+        <input type="date" id="start-date" name="start_date">
+        <input type="date" id="end-date" name="end_date">
+
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+        {% if user.role == 'admin' %}
+        <select id="department-select" class="form-select">
+            <option value="all">All Departments</option>
+            {% for dept in departments %}
+            <option value="{{ dept.id }}">{{ dept.name }}</option>
+            {% endfor %}
+        </select>
+
+        <select id="option-select" class="form-select">
+            <option value="all">All Options</option>
+            {% for opt in options %}
+            <option value="{{ opt.id }}">{{ opt.name }}</option>
+            {% endfor %}
+        </select>
+
+        <select id="class-level-select" class="form-select">
+            <option value="all">All Classes</option>
+            {% for cl in class_and_levels %}
+            <option value="{{ cl.id }}">{{ cl.name }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+
+        <select id="course-select" class="form-select">
+            <option value="all">All Courses</option>
+            <!-- This will be populated dynamically -->
+        </select>
+    </div>
+
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+        <div class="card">
+            <div class="card-header">Total Sessions</div>
+            <div class="card-body">
+                <h5 id="total-sessions" class="text-2xl font-bold">0</h5>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">Average Attendance</div>
+            <div class="card-body">
+                <h5 id="average-attendance" class="text-2xl font-bold">0%</h5>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="card">
+            <div class="card-header">Attendance by Department</div>
+            <div class="card-body" style="height: 300px;">
+                <canvas id="department-chart"></canvas>
+            </div>
+            
+        </div>
+        <div class="card">
+            <div class="card-header">Attendance by Course</div>
+            <div class="card-body" style="height: 900px;">
+                <canvas id="course-chart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    console.log("Script start");
+
+    function initializeCharts() {
+    console.log("Initializing charts");
+    
+    
+    // Department Chart
+    const departmentCtx = document.getElementById('department-chart').getContext('2d');
+    window.departmentChart = new Chart(departmentCtx, {
+        
+        type: 'bar',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Attendance by Department',
+                data: [],
+                backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+                borderWidth: 1
+            }]
+        },
+        
+        options: {
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+     
+
+        }
+        
+       
+
+
+    });
+
+    // Course Chart
+    const courseCtx = document.getElementById('course-chart').getContext('2d');
+    window.courseChart = new Chart(courseCtx, {
+        type: 'pie',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Attendance by Course',
+                data: [],
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.6)',
+                    'rgba(54, 162, 235, 0.6)',
+                    'rgba(255, 206, 86, 0.6)',
+                    'rgba(75, 192, 192, 0.6)',
+                    'rgba(153, 102, 255, 0.6)',
+                    'rgba(255, 159, 64, 0.6)',
+                    'rgba(199, 199, 199, 0.6)',
+                    'rgba(83, 102, 255, 0.6)',
+                    'rgba(40, 159, 64, 0.6)',
+                    'rgba(210, 199, 199, 0.6)'
+                ],
+                borderColor: 'rgba(255, 255, 255, 1)',
+                borderWidth: 1
+            }]
+        }
+    });
+}
+
+function updateCharts(data) {
+    console.log("Updating charts with data:", data);
+
+    // Update total sessions and average attendance
+    document.getElementById('total-sessions').textContent = data.totalSessions;
+    document.getElementById('average-attendance').textContent = data.averageAttendance.toFixed(2) + '%';
+
+    // Update Department Chart
+    const departmentLabels = data.departmentStats.map(item => item.session__department__name);
+    const departmentData = data.departmentStats.map(item => item.count);
+    
+    window.departmentChart.data.labels = departmentLabels;
+    window.departmentChart.data.datasets[0].data = departmentData;
+    window.departmentChart.update();
+
+    // Update Course Chart
+    const courseLabels = data.courseStats.map(item => item.session__course_name);
+    const courseData = data.courseStats.map(item => item.count);
+    
+    window.courseChart.data.labels = courseLabels;
+    window.courseChart.data.datasets[0].data = courseData;
+    window.courseChart.update();
+}
+
+    function fetchData() {
+    console.log("fetchData called");
+    const department = document.getElementById('department-select').value;
+    const option = document.getElementById('option-select').value;
+    const classLevel = document.getElementById('class-level-select').value;
+    const course = document.getElementById('course-select').value;
+
+    const url = `/attendance/get-attendance-stats/?department=${department}&option=${option}&class_level=${classLevel}&course=${course}`;
+    console.log("Fetching URL:", url);
+
+    fetch(url)
+        .then(response => {
+            console.log("Raw response:", response);
+            return response.json();
+        })
+        .then(data => {
+            console.log("Parsed data:", JSON.stringify(data, null, 2));
+            updateCharts(data);
+        })
+        .catch(error => console.error('Error:', error));
+}
+
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log("DOM fully loaded");
+        initializeCharts();
+        fetchData();
+
+        // Add event listeners to selects
+        document.getElementById('department-select').addEventListener('change', fetchData);
+        document.getElementById('option-select').addEventListener('change', fetchData);
+        document.getElementById('class-level-select').addEventListener('change', fetchData);
+        document.getElementById('course-select').addEventListener('change', fetchData);
+    });
+
+    document.getElementById('department-select').addEventListener('change', function() {
+    const departmentId = this.value;
+    fetch(`/attendance/get-filtered-options/?department=${departmentId}`)
+        .then(response => response.json())
+        .then(data => {
+            const optionSelect = document.getElementById('option-select');
+            optionSelect.innerHTML = '<option value="all">All Options</option>';
+            data.forEach(option => {
+                optionSelect.innerHTML += `<option value="${option.id}">${option.name}</option>`;
+            });
+        });
+});
+
+document.getElementById('option-select').addEventListener('change', function() {
+    const optionId = this.value;
+    fetch(`/attendance/get-filtered-classes/?option=${optionId}`)
+        .then(response => response.json())
+        .then(data => {
+            const classSelect = document.getElementById('class-level-select');
+            classSelect.innerHTML = '<option value="all">All Classes</option>';
+            data.forEach(cls => {
+                classSelect.innerHTML += `<option value="${cls.id}">${cls.name}</option>`;
+            });
+        });
+});
+
+    console.log("Script end");
+</script>
+{% endblock %}

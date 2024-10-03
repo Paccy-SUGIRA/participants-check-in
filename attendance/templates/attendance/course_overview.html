@@ -1,0 +1,65 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Course Attendance Overview{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Course Attendance Overview</h2>
+
+    <form method="get" class="mb-4">
+        <div class="form-group">
+            <label for="course_name">Select Course:</label>
+            <select name="course_name" id="course_name" class="form-control" onchange="this.form.submit()">
+                <option value="">-- Select a course --</option>
+                {% for course in courses %}
+                    <option value="{{ course }}" {% if selected_course == course %}selected{% endif %}>
+                        {{ course }}
+                    </option>
+                {% empty %}
+                    <option value="" disabled>No courses available</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+
+    {% if selected_course %}
+        <h3>{{ selected_course }}</h3>
+        <p>Total Students: {{ total_students }}</p>
+        <p>Overall Attendance Rate: {{ overall_attendance_rate }}%</p>
+
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Attendance Count</th>
+                    <th>Attendance Rate</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in session_stats %}
+                    <tr>
+                        <td>{{ stat.session.date }}</td>
+                        <td>{{ stat.session.start_time }} - {{ stat.session.end_time }}</td>
+                        <td>{{ stat.attendance_count }} / {{ stat.total_students }}</td>
+                        <td>{{ stat.attendance_rate }}%</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4">No sessions found for this course.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+    {% elif courses %}
+        <p>Please select a course to view its attendance overview.</p>
+    {% else %}
+        <p>No courses are currently available for you. This could be because:</p>
+        <ul>
+            <li>You haven't been assigned to any courses yet.</li>
+            <li>Your department or option settings need to be updated.</li>
+            <li>There are no class sessions created for your courses.</li>
+        </ul>
+        <p>Please contact the administrator if you believe this is an error.</p>
+    {% endif %}
+</div>
+{% endblock %}

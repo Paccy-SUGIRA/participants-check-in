@@ -1,0 +1,35 @@
+{% extends 'attendance/base.html' %}
+
+{% block content %}
+<h2>Manage Options</h2>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Add Option</button>
+</form>
+
+<table class="table mt-4">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for option in options %}
+        <tr>
+            <td>{{ option.name }}</td>
+            <td>{{ option.department.name }}</td>
+            <td>
+                <form method="post" action="{% url 'delete_option' option.pk %}" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this option?')">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

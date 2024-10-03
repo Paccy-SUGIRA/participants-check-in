@@ -1,0 +1,12 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Request Account Deletion{% endblock %}
+
+{% block content %}
+<h2>Request Account Deletion</h2>
+<p>Are you sure you want to request account deletion? This action cannot be undone.</p>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Request Deletion</button>
+</form>
+{% endblock %}

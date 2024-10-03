@@ -1,0 +1,27 @@
+{% extends 'attendance/base.html' %}
+
+{% block content %}
+<h2>Manage Class and Levels</h2>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Add Class and Level</button>
+</form>
+
+<h3>Existing Class and Levels</h3>
+<ul>
+    {% for class_and_level in class_and_levels %}
+    <li>
+        {{ class_and_level.name }} ({{ class_and_level.option.name }})
+        <form method="post" action="{% url 'delete_class_and_level' class_and_level.id %}" style="display: inline;">
+            {% csrf_token %}
+            <button type="submit" onclick="return confirm('Are you sure you want to delete this class and level?')">Delete</button>
+        </form>
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}
+
+
+

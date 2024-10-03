@@ -1,0 +1,48 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Course Attendance Overview{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Course Attendance Overview</h2>
+
+    <form method="get" class="mb-4">
+        <div class="form-group">
+            <label for="course_select">Select Course:</label>
+            <select name="course_name" id="course_select" class="form-control">
+                <option value="">-- Select a course --</option>
+                {% for course in courses %}
+                    <option value="{{ course }}" {% if course == selected_course %}selected{% endif %}>{{ course }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary mt-2">View Attendance</button>
+    </form>
+
+    {% if selected_course %}
+        <h3>Attendance for {{ selected_course }}</h3>
+        <p>Overall Attendance Rate: {{ overall_attendance_rate }}%</p>
+        <p>Total Sessions: {{ total_sessions }}</p>
+        <p>Attended Sessions: {{ attended_sessions }}</p>
+
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Attendance Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in session_stats %}
+                    <tr>
+                        <td>{{ stat.session.date }}</td>
+                        <td>{{ stat.session.start_time }} - {{ stat.session.end_time }}</td>
+                        <td>{{ stat.attendance_status }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,345 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+           <nav id="sidebar" class="col-md-3 col-lg-2 d-md-block bg-light sidebar">
+            <div class="position-sticky pt-3">
+                <ul class="nav flex-column">
+                    <li class="nav-item bg-primary text-white mb-2 rounded">
+                        <a class="nav-link text-white" href="{% url 'admin_dashboard' %}">
+                            <i class="bi bi-house-door"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item bg-info text-white mb-2 rounded">
+                        <a class="nav-link text-white" data-bs-toggle="collapse" href="#manageClassSessions" role="button" aria-expanded="false" aria-controls="manageClassSessions">
+                            <i class="bi bi-calendar-plus"></i> Manage Class Sessions
+                        </a>
+                        <div class="collapse" id="manageClassSessions">
+                            <ul class="nav flex-column">
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" href="{% url 'create_class_session' %}">
+                                        <i class="bi bi-plus-circle"></i> Create Class Session
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" href="{% url 'adjust_class_sessions' %}">
+                                        <i class="bi bi-pencil"></i> Adjust Class Sessions
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="nav-item bg-success text-white mb-2 rounded">
+                        <a class="nav-link text-white" href="{% url 'generate_reports' %}">
+                            <i class="bi bi-file-earmark-text"></i> Generate Reports
+                        </a>
+                   <!-- Combined management button -->
+                   <li class="nav-item bg-warning text-white mb-2 rounded">
+                    <a class="nav-link text-white" data-bs-toggle="collapse" href="#manageCollapse" role="button" aria-expanded="false" aria-controls="manageCollapse">
+                        <i class="bi bi-gear"></i> Academic Program
+                    </a>
+                    <div class="collapse" id="manageCollapse">
+                        <ul class="nav flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="{% url 'manage_departments' %}">
+                                    <i class="bi bi-building"></i> Departments
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="{% url 'manage_options' %}">
+                                    <i class="bi bi-list-check"></i> Options
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="{% url 'manage_class_and_levels' %}">
+                                    <i class="bi bi-layers"></i> Class and Levels
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+                    <li class="nav-item bg-danger text-white mb-2 rounded">
+                        <a class="nav-link text-white" data-bs-toggle="collapse" href="#manageUsers" role="button" aria-expanded="false" aria-controls="manageUsers">
+                            <i class="bi bi-people"></i> Manage Users
+                        </a>
+                        <div class="collapse" id="manageUsers">
+                            <ul class="nav flex-column">
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" href="{% url 'admin_user_list' %}">
+                                        <i class="bi bi-person-lines-fill"></i> User List
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" href="{% url 'manage_deletion_requests' %}">
+                                        <i class="bi bi-person-x"></i> Deletion Requests
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="nav-item bg-secondary text-white mb-2 rounded">
+                        <a class="nav-link text-white" href="{% url 'edit_profile' %}">
+                            <i class="bi bi-person"></i> Edit Profile
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main content -->
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Admin Dashboard</h1>
+                
+                {% if messages %}
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    {% for message in messages %}
+                    {{ message }}
+                    {% endfor %}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endif %}
+
+                <div class="btn-toolbar mb-2 mb-md-0">
+                    <div class="btn-group me-2">
+                        <!-- Notification Bell Icon -->
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-warning position-relative" id="notificationBell" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-bell-fill fs-5"></i> <!-- Bell icon -->
+                                {% if unread_notifications > 0 %}
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                        {{ unread_notifications }}
+                                        <span class="visually-hidden">unread messages</span>
+                                    </span>
+                                {% endif %}
+                            </button>
+                            
+                            <ul class="dropdown-menu dropdown-menu-end p-3" aria-labelledby="notificationBell" style="width: 300px;">
+                                <li class="dropdown-header">Recent Announcements</li>
+                                {% for notification in notifications %}
+                                <li>
+                                    <a class="dropdown-item" href="{{ notification.link }}">
+                                        {{ notification.message|truncatewords:7 }}
+                                        <br><small class="text-muted">{{ notification.created_at|date:"M d, Y H:i" }}</small>
+                                    </a>
+                                    <a class="dropdown-item" href="{ url %'view_announcement' notification.id %}">
+                                </li>
+                                {% empty %}
+                                <li class="dropdown-item">No new announcements</li>
+                                {% endfor %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item text-center" href="{% url 'view_announcements' %}">See all announcements</a>
+                                    <a href="{% url 'create_announcement' %}" class="btn btn-primary">Create Announcement</a>
+                                </li> 
+
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2>Welcome, {{ user.username }} (Admin)</h2>
+
+            <div class="row mt-4">
+
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            User Statistics
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-group list-group-flush">
+                                {% for user_type in user_counts %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    {{ user_type.role|title }}s
+                                    <span class="badge bg-primary rounded-pill">{{ user_type.count }}</span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            Attendance Overview
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Total Class Sessions
+                                    <span class="badge bg-primary rounded-pill">{{ total_sessions }}</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Average Attendance Rate
+                                    <span class="badge bg-primary rounded-pill">{{ avg_attendance_rate }}%</span>
+                                </li>
+                                <!-- Adding Top Courses by Attendance as part of Attendance Overview -->
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Top Courses by Attendance
+                                    <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#topCoursesCollapse" aria-expanded="false" aria-controls="topCoursesCollapse">
+                                        View 
+                                    </button>
+                                </li>
+                            </ul>
+                
+                            <!-- Collapsible section for top courses -->
+                            <div class="collapse mt-3" id="topCoursesCollapse">
+                                <ul class="list-group list-group-flush">
+                                    {% for course in top_courses %}
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        {{ course.course_name }}
+                                        <span class="badge bg-primary rounded-pill">{{ course.attendance_count }}</span>
+                                    </li>
+                                    {% empty %}
+                                    <li class="list-group-item">No course data available.</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+            
+                <div class="container-fluid">
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    Sessions with Attendance
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <input type="text" id="courseSearch" class="form-control" placeholder="Search by course name">
+                                    </div>
+                                    <table class="table" id="sessionsTable">
+                                        <thead>
+                                            <tr>
+                                                <th><a href="#" class="sort-link" data-sort="course">Course</a></th>
+                                                <th><a href="#" class="sort-link" data-sort="date">Date</a></th>
+                                                <th><a href="#" class="sort-link" data-sort="time">Time</a></th>
+                                                <th><a href="#" class="sort-link" data-sort="rate">Attendance Rate</a></th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="sessionsTableBody">
+                                            {% include "attendance/session_list.html" with sessions=recent_sessions %}
+                                        </tbody>
+                                    </table>
+                                    <div class="text-center mt-3">
+                                        <button id="toggleSessionsBtn" class="btn btn-secondary" data-action="less">See Less</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+                <script>
+               
+               $(document).ready(function() {
+    const tbody = $('#sessionsTableBody');
+    const toggleSessionsBtn = $('#toggleSessionsBtn');
+    let showAll = false;  // Track if "See All" is clicked
+    let currentPage = 1;  // Track the current page for pagination
+
+    // Search functionality
+    $('#courseSearch').on('input', function() {
+        const searchTerm = $(this).val().toLowerCase();
+        loadSessions(searchTerm, false);  // Reset to "See Less" view when searching
+    });
+
+    // Toggle between "See All" and "See Less"
+    toggleSessionsBtn.on('click', function() {
+        const action = $(this).data('action');
+        if (action === 'less') {
+            // "See Less" clicked, revert to 5 random sessions
+            showAll = false;
+            currentPage = 1;  // Reset page number to 1
+            loadSessions('', false);  // Load 5 random sessions
+            $(this).data('action', 'all').text('See All');
+        } else {
+            // "See All" clicked, load full paginated session list
+            showAll = true;
+            currentPage = 1;  // Reset page number to 1 for "See All"
+            loadSessions('', true);  // Load all sessions with pagination
+            $(this).data('action', 'less').text('See Less');
+        }
+    });
+
+    // Function to load sessions, either 5 random or all paginated
+    function loadSessions(searchTerm = '', allSessions = false, page = 1) {
+        $.get("{% url 'load_sessions' %}", { search: searchTerm, show_all: allSessions, page: page }, function(data) {
+            tbody.html(data);  // Replace table body with new data
+
+            // Update button action and text based on the current state
+            if (allSessions) {
+                toggleSessionsBtn.data('action', 'less').text('See Less');
+            } else {
+                toggleSessionsBtn.data('action', 'all').text('See All');
+            }
+        });
+    }
+
+    // Handle pagination click
+    $(document).on('click', '.pagination .page-link', function(e) {
+        e.preventDefault();
+        const page = $(this).attr('href').split('page=')[1];
+        currentPage = page;  // Update the current page number
+
+        // Reload the sessions with the new page number
+        loadSessions('', showAll, currentPage);
+    });
+
+    // Load initial 5 random sessions on page load
+    loadSessions();
+});
+
+
+
+</script>
+
+  
+            <!-- Additional dashboard widgets -->
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <div class="card">
+                        <div class="card-header">
+                            Attendance Trends
+                        </div>
+                        <div class="card-body">
+                            <!-- You can integrate a chart or graph here -->
+                            <p>Attendance trends chart will be displayed here.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        {% for activity in recent_activities %}
+                        <li class="list-group-item">
+                            <small class="text-muted">{{ activity.timestamp|date:"F d, Y H:i" }}</small><br>
+                            {{ activity.description }}
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item">No recent activities.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                
+            </div>
+        </main>
+    </div>
+</div>
+
+{% endblock %}
+
+
+
+
+
