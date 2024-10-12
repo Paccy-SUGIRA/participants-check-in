@@ -6,6 +6,11 @@
     <h1 class="text-2xl font-bold mb-4">Attendance Reports</h1>
     <div id="report-dashboard"></div>
 </div>
+{% block bottom_button %}
+<div class="text-center mt-5">
+    <a href="{% url 'staff_dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+</div>
+{% endblock %}
 
 {% block extra_js %}
 <script src="https://unpkg.com/react@17/umd/react.production.min.js"></script>

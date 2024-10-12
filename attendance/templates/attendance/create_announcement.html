@@ -1,7 +1,12 @@
-<h1>Create Announcement</h1>
+
+<h1>Create New Announcement</h1>
 
 <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Publish Announcement</button>
+    <div class="form-group">
+        {{ form.as_p }}
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Publish Announcement</button>
+    </div>
 </form>

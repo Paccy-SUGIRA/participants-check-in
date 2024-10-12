@@ -238,38 +238,52 @@ def manage_deletion_requests(request):
     if request.user.role != 'admin':
         return redirect('login')
 
+    action = None  # Initialize action to avoid UnboundLocalError
+
     if request.method == 'POST':
         user_ids = request.POST.getlist('user_ids')
         action = request.POST.get('action')
 
         if action == 'delete':
-         deleted_users = CustomUser.objects.filter(id__in=user_ids, deletion_requested=True)
-         for user in deleted_users:
-            subject = "Account Deletion Confirmation"
-            message = f"Your account has been deleted as per your request."
-            send_notification_email(subject, message, [user.email])
-         deleted_users.delete()
-    elif action == 'reject':
-        rejected_users = CustomUser.objects.filter(id__in=user_ids, deletion_requested=True)
-        for user in rejected_users:
-            subject = "Account Deletion Request Rejected"
-            message = f"Your account deletion request has been rejected. If you have any questions, please contact the administrator."
-            send_notification_email(subject, message, [user.email])
-        rejected_users.update(deletion_requested=False)
+            deleted_users = CustomUser.objects.filter(id__in=user_ids, deletion_requested=True)
+            for user in deleted_users:
+                subject = "Account Deletion Confirmation"
+                message = "Your account has been deleted as per your request."
+                send_notification_email(subject, message, [user.email])
+            deleted_users.delete()
 
+        elif action == 'reject':
+            rejected_users = CustomUser.objects.filter(id__in=user_ids, deletion_requested=True)
+            for user in rejected_users:
+                subject = "Account Deletion Request Rejected"
+                message = "Your account deletion request has been rejected. If you have any questions, please contact the administrator."
+                send_notification_email(subject, message, [user.email])
+            rejected_users.update(deletion_requested=False)
+
+    # Handle GET requests or simply render the page with current deletion requests
     deletion_requests = CustomUser.objects.filter(deletion_requested=True)
     return render(request, 'attendance/manage_deletion_requests.html', {'deletion_requests': deletion_requests})
 
-@login_required
+
 def admin_user_list(request):
-    if request.user.role != 'admin':
-        return redirect('login')
-    
+    # Check if the user is authenticated
+    if not request.user.is_authenticated or request.user.role != 'admin':
+        return redirect('login')  # Redirect to the login page if the user is not admin
+
     users = CustomUser.objects.all()
-    context = {
-        'users': users,
-    }
-    return render(request, 'attendance/admin_user_list.html', context)
+
+    # Get the search query from the request
+    query = request.GET.get('q', '')
+
+    # Filter users based on the search query
+    if query:
+        users = CustomUser.objects.filter(
+            Q(username__icontains=query) | 
+            Q(email__icontains=query) | 
+            Q(role__icontains=query)  # Ensure 'role' is a field in your CustomUser model
+        )
+
+    return render(request, 'attendance/admin_user_list.html', {'users': users, 'query': query})
 
 @login_required
 def adjust_class_sessions(request):

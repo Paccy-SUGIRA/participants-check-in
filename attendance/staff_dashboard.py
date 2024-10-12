@@ -1,3 +1,4 @@
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -5,13 +6,15 @@ from django.utils import timezone
 from .models import ClassSession, Attendance, Course, CustomUser
 from django.db.models import Count, Q
 from django.contrib.auth import get_user_model
-from .models import ClassSession
-
+from datetime import timedelta
+from django.utils.timezone import now
+from django.core.exceptions import ValidationError
+from django.utils.dateparse import parse_date
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import A4
 import logging
 
 logger = logging.getLogger(__name__)
-
-
 
 @login_required
 def staff_dashboard(request):
@@ -66,9 +69,20 @@ def staff_dashboard(request):
         for session in past_sessions:
             session.attendance_count = Attendance.objects.filter(session=session).count()
 
+        # Prepare data for show more/less functionality
+        upcoming_sessions_initial = upcoming_sessions[:3]
+        past_sessions_initial = past_sessions[:3]
+        
+        show_more_upcoming = len(upcoming_sessions) > 3
+        show_more_past = len(past_sessions) > 3
+
         context = {
-            'upcoming_sessions': upcoming_sessions,
-            'past_sessions': past_sessions,
+            'upcoming_sessions': upcoming_sessions_initial,
+            'past_sessions': past_sessions_initial,
+            'show_more_upcoming': len(upcoming_sessions) > 3,
+            'show_more_past': len(past_sessions) > 3,
+            'total_upcoming_sessions': len(upcoming_sessions),
+            'total_past_sessions': len(past_sessions),
             'total_assigned_sessions': total_sessions,
             'total_students_attended': total_students_attended,
             'average_attendance_rate': round(average_attendance_rate, 2),
@@ -230,3 +244,156 @@ def past_session_attendance(request, session_id):
     return render(request, 'attendance/past_session_attendance.html', context)
 
 
+@login_required
+def detailed_attendance_report(request):
+    start_date_str = request.GET.get('start_date')
+    end_date_str = request.GET.get('end_date')
+
+    # Parse dates or set default to last 7 days if not provided
+    if start_date_str and end_date_str:
+        try:
+            start_date = parse_date(start_date_str)
+            end_date = parse_date(end_date_str)
+            if not start_date or not end_date:
+                raise ValidationError("Invalid date format")
+        except ValidationError:
+            messages.error(request, "Please provide valid start and end dates.")
+            return redirect('staff_dashboard')
+    else:
+        # Default to last 7 days if no date provided
+        end_date = now().date()
+        start_date = end_date - timedelta(days=7)
+
+    # Filter sessions for the staff (lecturer) based on the date range
+    lecturer = request.user
+    if lecturer.role == 'staff':
+        class_sessions = ClassSession.objects.filter(
+            lecturer=lecturer,
+            date__range=[start_date, end_date]
+        )
+
+        # Get the course name and lecturer name
+        course_name = class_sessions.first().course_name if class_sessions.exists() else "N/A"
+        lecturer_name = lecturer.get_username()
+   
+
+        session_stats = []
+        for session in class_sessions:
+            # Get students in the same department, option, and class for the session
+            students = CustomUser.objects.filter(
+                role='student',
+                department=session.department,
+                option=session.option,
+                class_and_level=session.class_and_level
+            )
+            total_students = students.count()
+            attendance_count = Attendance.objects.filter(session=session, status='Present').count()
+            attendance_rate = (attendance_count / total_students * 100) if total_students > 0 else 0
+
+            session_stats.append({
+                'session': session,
+                'total_students': total_students,
+                'attendance_count': attendance_count,
+                'attendance_rate': round(attendance_rate, 2),
+            })
+    else:
+        messages.error(request, "You don't have permission to view this report.")
+        return redirect('staff_dashboard')
+
+    context = {
+        'start_date': start_date,
+        'end_date': end_date,
+        'session_stats': session_stats,
+        'course_name': course_name,
+        'lecturer_name': lecturer_name,
+    }
+    return render(request, 'attendance/detailed_report.html', context)
+
+@login_required
+def export_pdf_report(request):
+    if request.user.role != 'staff':
+        return HttpResponse("Unauthorized", status=403)
+
+    lecturer = request.user
+
+    # Get the date range from the request
+    start_date = request.GET.get('start_date', timezone.now().date())
+    end_date = request.GET.get('end_date', timezone.now().date())
+
+    # Filter class sessions by the date range and lecturer
+    class_sessions = ClassSession.objects.filter(
+        lecturer=lecturer,
+        date__range=[start_date, end_date]
+    )
+
+    # Get the course name
+    course_name = class_sessions.first().course_name if class_sessions.exists() else "N/A"
+
+    # Create the HttpResponse object with PDF headers
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="attendance_report_{start_date}_to_{end_date}.pdf"'
+
+    # Create a PDF canvas
+    p = canvas.Canvas(response, pagesize=A4)
+    width, height = A4
+
+    # Title
+    p.setFont("Helvetica-Bold", 14)
+    p.drawString(100, height - 50, f"Attendance Report ({start_date} to {end_date})")
+
+    # Subtitle
+    p.setFont("Helvetica", 12)
+    p.drawString(100, height - 80, f"Course: {course_name}")
+    p.drawString(100, height - 100, f"Lecturer: {lecturer.get_username()}")
+
+    y_position = height - 140  # Starting Y position for content
+
+    # Table headers
+    p.setFont("Helvetica-Bold", 10)
+    p.drawString(100, y_position, "Date")
+    p.drawString(200, y_position, "Total Students")
+    p.drawString(300, y_position, "Attendance Count")
+    p.drawString(400, y_position, "Attendance Rate (%)")
+
+    y_position -= 20  # Move down for data rows
+
+    # Loop through sessions and add to the PDF
+    total_students = 0
+    overall_attendance_count = 0
+    overall_session_count = 0
+
+    for session in class_sessions:
+        session_students = CustomUser.objects.filter(
+            role='student',
+            department=session.department,
+            option=session.option,
+            class_and_level=session.class_and_level
+        )
+        session_student_count = session_students.count()
+        attendance_count = Attendance.objects.filter(session=session, status='Present').count()
+        attendance_rate = (attendance_count / session_student_count) * 100 if session_student_count > 0 else 0
+
+        # Fill table rows
+        p.setFont("Helvetica", 10)
+        p.drawString(100, y_position, session.date.strftime('%Y-%m-%d'))
+        p.drawString(200, y_position, str(session_student_count))
+        p.drawString(300, y_position, str(attendance_count))
+        p.drawString(400, y_position, f"{round(attendance_rate, 2)}%")
+
+        # Update counters
+        overall_attendance_count += attendance_count
+        overall_session_count += 1
+        total_students = max(total_students, session_student_count)
+
+        y_position -= 20  # Move down for next row
+
+    # Overall Attendance Rate
+    overall_attendance_rate = (overall_attendance_count / (total_students * overall_session_count)) * 100 if overall_session_count > 0 and total_students > 0 else 0
+    p.setFont("Helvetica-Bold", 12)
+    p.drawString(100, y_position - 20, f"Overall Attendance Rate: {round(overall_attendance_rate, 2)}%")
+
+    # Finish the PDF
+    p.showPage()
+    p.save()
+
+    return response

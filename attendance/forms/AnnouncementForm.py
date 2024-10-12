@@ -4,7 +4,7 @@ from ..models import Announcement
 class AnnouncementForm(forms.ModelForm):
     class Meta:
         model = Announcement
-        fields = ['title', 'message', 'department', 'option', 'class_and_level']
+        fields = ['title', 'message', 'department', 'option', 'class_and_level', 'is_pinned']
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)
@@ -20,3 +20,4 @@ class AnnouncementForm(forms.ModelForm):
             self.fields['department'].required = True
             self.fields['option'].required = True
             self.fields['class_and_level'].required = True
+

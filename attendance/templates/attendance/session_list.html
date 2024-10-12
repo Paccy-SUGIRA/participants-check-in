@@ -3,7 +3,7 @@
     <td>{{ session.course_name }}</td>
     <td>{{ session.date }}</td>
     <td>{{ session.start_time|time:"H:i" }} - {{ session.end_time|time:"H:i" }}</td>
-    <td>{{ session.attendance_rate|floatformat:2 }}%</td>
+
     <td>
         <a href="{% url 'session_attendance_detail' session.id %}" class="btn btn-sm btn-primary">View Details</a>
     </td>

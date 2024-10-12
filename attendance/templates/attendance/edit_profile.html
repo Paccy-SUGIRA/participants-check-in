@@ -21,6 +21,11 @@
 
 <a href="{% url 'request_account_deletion' %}">Request Account Deletion</a>
 
+{% block bottom_button %}
+<div class="text-center mt-5">
+    <a href="{% url 'staff_dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+</div>
+{% endblock %}
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
     $(document).ready(function() {

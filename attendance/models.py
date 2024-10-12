@@ -2,13 +2,15 @@ from django.db import models
 from django.utils import timezone
 from django.contrib.auth.models import AbstractUser, Group, Permission
 import datetime
+from datetime import timedelta
 from io import BytesIO
 from django.core.files.uploadedfile import InMemoryUploadedFile
 
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth import get_user_model
-import qrcode
+from django.conf import settings
 
+import qrcode
 import uuid
 import logging
 
@@ -241,8 +243,6 @@ class Attendance(models.Model):
     exit_time = models.DateTimeField(null=True, blank=True)
 
 
-
-
 class Announcement(models.Model):
     ANNOUNCEMENT_TYPE_CHOICES = (
         ('admin', 'Admin'),
@@ -254,6 +254,7 @@ class Announcement(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(get_user_model(), on_delete=models.CASCADE, related_name='created_announcements')
     announcement_type = models.CharField(max_length=10, choices=ANNOUNCEMENT_TYPE_CHOICES)
+    is_pinned = models.BooleanField(default=False)  # New field to pin the announcement
     
     # Specific staff and students targeting
     department = models.ForeignKey('Department', null=True, blank=True, on_delete=models.SET_NULL)
@@ -265,3 +266,17 @@ class Announcement(models.Model):
 
     def __str__(self):
         return self.title
+    
+    def is_expired(self):
+        """Check if the announcement is older than 15 days and not pinned."""
+        expiration_date = self.created_at + timedelta(days=15)
+        return not self.is_pinned and timezone.now() > expiration_date
+    
+class LecturerLocation(models.Model):
+    lecturer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    timestamp = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        get_latest_by = 'timestamp'

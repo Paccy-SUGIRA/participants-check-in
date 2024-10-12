@@ -1,12 +1,14 @@
 {% extends 'attendance/base.html' %}
-{% load static %}>
+{% load static %}
+
 {% block content %}
 <div class="container mx-auto px-4">
     <h1 class="text-2xl font-bold mb-4">Attendance Reports</h1>
-    <div>
-        <input type="date" id="start-date" name="start_date">
-        <input type="date" id="end-date" name="end_date">
-
+    <div class="mb-4">
+        <label for="start-date">Start Date:</label>
+        <input type="date" id="start-date" name="start_date" value="{{ start_date }}">
+        <label for="end-date">End Date:</label>
+        <input type="date" id="end-date" name="end_date" value="{{ end_date }}">
     </div>
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
         {% if user.role == 'admin' %}
@@ -36,6 +38,8 @@
             <option value="all">All Courses</option>
             <!-- This will be populated dynamically -->
         </select>
+        <button id="generate-report" class="btn btn-primary">Generate Report</button>
+        <button id="export-pdf" class="btn btn-secondary">Export to PDF</button>
     </div>
 
 
@@ -64,7 +68,7 @@
         </div>
         <div class="card">
             <div class="card-header">Attendance by Course</div>
-            <div class="card-body" style="height: 900px;">
+            <div class="card-body" style="height: 450px;">
                 <canvas id="course-chart"></canvas>
             </div>
         </div>
@@ -147,43 +151,38 @@ function updateCharts(data) {
     document.getElementById('average-attendance').textContent = data.averageAttendance.toFixed(2) + '%';
 
     // Update Department Chart
-    const departmentLabels = data.departmentStats.map(item => item.session__department__name);
-    const departmentData = data.departmentStats.map(item => item.count);
-    
+    const departmentLabels = data.departmentStats.map(item => item.department__name);
+    const departmentData = data.departmentStats.map(item => item.attendance_rate);
     window.departmentChart.data.labels = departmentLabels;
     window.departmentChart.data.datasets[0].data = departmentData;
     window.departmentChart.update();
 
+
     // Update Course Chart
-    const courseLabels = data.courseStats.map(item => item.session__course_name);
-    const courseData = data.courseStats.map(item => item.count);
-    
+    const courseLabels = data.courseStats.map(item => item.course_name);
+    const courseData = data.courseStats.map(item => item.attendance_rate);
     window.courseChart.data.labels = courseLabels;
     window.courseChart.data.datasets[0].data = courseData;
     window.courseChart.update();
 }
 
     function fetchData() {
-    console.log("fetchData called");
-    const department = document.getElementById('department-select').value;
-    const option = document.getElementById('option-select').value;
-    const classLevel = document.getElementById('class-level-select').value;
-    const course = document.getElementById('course-select').value;
+        const department = document.getElementById('department-select').value;
+        const option = document.getElementById('option-select').value;
+        const classLevel = document.getElementById('class-level-select').value;
+        const course = document.getElementById('course-select').value;
+        const startDate = document.getElementById('start-date').value;
+        const endDate = document.getElementById('end-date').value;
 
-    const url = `/attendance/get-attendance-stats/?department=${department}&option=${option}&class_level=${classLevel}&course=${course}`;
-    console.log("Fetching URL:", url);
+        const url = `/attendance/get-attendance-stats/?department=${department}&option=${option}&class_level=${classLevel}&course=${course}&start_date=${startDate}&end_date=${endDate}`;
 
-    fetch(url)
-        .then(response => {
-            console.log("Raw response:", response);
-            return response.json();
-        })
-        .then(data => {
-            console.log("Parsed data:", JSON.stringify(data, null, 2));
-            updateCharts(data);
-        })
-        .catch(error => console.error('Error:', error));
-}
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                updateCharts(data);
+            })
+            .catch(error => console.error('Error:', error));
+    }
 
     document.addEventListener('DOMContentLoaded', function() {
         console.log("DOM fully loaded");
@@ -191,10 +190,25 @@ function updateCharts(data) {
         fetchData();
 
         // Add event listeners to selects
+        document.getElementById('generate-report').addEventListener('click', fetchData);
         document.getElementById('department-select').addEventListener('change', fetchData);
         document.getElementById('option-select').addEventListener('change', fetchData);
         document.getElementById('class-level-select').addEventListener('change', fetchData);
         document.getElementById('course-select').addEventListener('change', fetchData);
+
+        // Add event listener for PDF export
+        document.getElementById('export-pdf').addEventListener('click', function() {
+            const department = document.getElementById('department-select').value;
+            const option = document.getElementById('option-select').value;
+            const classLevel = document.getElementById('class-level-select').value;
+            const course = document.getElementById('course-select').value;
+            const startDate = document.getElementById('start-date').value;
+            const endDate = document.getElementById('end-date').value;
+
+            const url = `/attendance/export-pdf-report/?department=${department}&option=${option}&class_level=${classLevel}&course=${course}&start_date=${startDate}&end_date=${endDate}`;
+            
+            window.location.href = url;
+        });
     });
 
     document.getElementById('department-select').addEventListener('change', function() {
@@ -226,3 +240,4 @@ document.getElementById('option-select').addEventListener('change', function() {
     console.log("Script end");
 </script>
 {% endblock %}
+

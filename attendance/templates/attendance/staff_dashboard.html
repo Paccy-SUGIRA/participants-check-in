@@ -1,6 +1,8 @@
 {% extends 'attendance/base.html' %}
 
 {% load static %}
+<script src="{% static 'js/staff_dashboard.js' %}"></script>
+
 
 {% block title %}Staff Dashboard{% endblock %}
 
@@ -14,7 +16,9 @@
                     <a href="{% url 'home' %}" class="list-group-item list-group-item-action bg-primary text-white" aria-label="Home">
                         Home
                     </a>
-                    <a href="{% url 'generate_reports' %}" class="list-group-item list-group-item-action bg-success text-white" aria-label="Generate Reports">
+                    <a href="{% url 'detailed_attendance_report' %}?start_date={{ start_date }}&end_date={{ end_date }}" 
+                    class="list-group-item list-group-item-action bg-success text-white" 
+                    aria-label="Generate Reports">
                         Generate Reports
                     </a>
                     <a href="{% url 'course_attendance_overview' %}" class="list-group-item list-group-item-action bg-warning text-white" aria-label="Course Attendance Overview">
@@ -48,19 +52,9 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end p-3" aria-labelledby="notificationBell" style="width: 300px;">
                         <li class="dropdown-header">Recent Announcements</li>
-                        {% for notification in notifications %}
-                        <li>
-                            <a class="dropdown-item" href="{{ notification.link }}">
-                                {{ notification.message|truncatewords:7 }}
-                                <br><small class="text-muted">{{ notification.created_at|date:"M d, Y H:i" }}</small>
-                            </a>
-                        </li>
-                        {% empty %}
-                        <li class="dropdown-item">No new announcements</li>
-                        {% endfor %}
                         <li><hr class="dropdown-divider"></li>
                         <li>
-                            <a class="dropdown-item text-center" href="{% url 'view_announcements' %}">See all announcements</a>
+                            <a class="dropdown-item text-center" href="{% url 'view_announcements' %}">view new announcements</a>
                             <a href="{% url 'create_announcement' %}" class="btn btn-primary">Create Announcement</a>
                         </li>
                     </ul>
@@ -113,43 +107,43 @@
                 </div>
             </div>
 
+            
             <div class="row">
                 <div class="col-md-7 mb-4">
                     <div class="card">
                         <div class="card-header bg-success text-white">
                             Upcoming Sessions
                         </div>
-                        <div class="card-body p-0">
-                            <div class="scrollable-sessions">
-                                <ul class="list-group list-group-flush">
-                                    {% for session in upcoming_sessions %}
-                                    <li class="list-group-item session-item" data-start-time="{{ session.date }}T{{ session.start_time|time:'H:i' }}" data-end-time="{{ session.date }}T{{ session.end_time|time:'H:i' }}">
-                                        <h5 class="card-title">{{ session.course_name }}</h5>
-                                        <p class="card-text">{{ session.date }} - {{ session.start_time }} to {{ session.end_time }}</p>
-                                        <p class="card-text">
-                                            Department: {{ session.department.name|default:"N/A" }} |
-                                            Option: {{ session.option.name|default:"N/A" }} |
-                                            Class: {{ session.class_and_level.name|default:"N/A" }}
-                                        </p>
-                                        {% if session.is_qr_active %}
-                                            <img src="{{ session.qr_code.url }}" alt="QR Code for {{ session.course_name }}" class="qr-code img-fluid">
-                                            {% if not session.second_scan_required %}
-                                                <form method="post" action="{% url 'enable_second_scan' session.id %}">
-                                                    {% csrf_token %}
-                                                    <button type="submit" class="btn btn-warning mt-2">Enable Second Scan</button>
-                                                </form>
-                                            {% else %}
-                                                <p class="text-success mt-2">Second scan is enabled.</p>
-                                            {% endif %}
+                        <div class="card-body">
+                            <ul class="list-group list-group-flush" id="upcomingSessions">
+                                {% for session in upcoming_sessions %}
+                                <li class="list-group-item session-item {% if forloop.counter > 3 %}d-none{% endif %}" data-start-time="{{ session.date }}T{{ session.start_time|time:'H:i' }}" data-end-time="{{ session.date }}T{{ session.end_time|time:'H:i' }}">
+                                    <h5 class="card-title">{{ session.course_name }}</h5>
+                                    <p class="card-text">{{ session.date }} - {{ session.start_time }} to {{ session.end_time }}</p>
+                                    <p class="card-text">
+                                        Department: {{ session.department.name|default:"N/A" }} |
+                                        Option: {{ session.option.name|default:"N/A" }} |
+                                        Class: {{ session.class_and_level.name|default:"N/A" }}
+                                    </p>
+                                    {% if session.is_qr_active %}
+                                        <img src="{{ session.qr_code.url }}" alt="QR Code for {{ session.course_name }}" class="qr-code img-fluid">
+                                        {% if not session.second_scan_required %}
+                                            <form method="post" action="{% url 'enable_second_scan' session.id %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-warning mt-2">Enable Second Scan</button>
+                                            </form>
                                         {% else %}
-                                            <p class="qr-message">QR code not available yet. The session is not active.</p>
+                                            <p class="text-success mt-2">Second scan is enabled.</p>
                                         {% endif %}
-                                    </li>
-                                    {% empty %}
-                                    <li class="list-group-item">No upcoming sessions.</li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
+                                    {% else %}
+                                        <p class="qr-message">QR code not available yet. The session is not active.</p>
+                                    {% endif %}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                            {% if show_more_upcoming %}
+                                <button class="btn btn-primary mt-3" id="toggleUpcomingSessions" data-total="{{ total_upcoming_sessions }}">Show More</button>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -159,25 +153,24 @@
                         <div class="card-header bg-info text-white">
                             Past Sessions
                         </div>
-                        <div class="card-body p-0">
-                            <div class="scrollable-sessions">
-                                <ul class="list-group list-group-flush">
-                                    {% for session in past_sessions %}
-                                    <li class="list-group-item">
-                                        <strong>{{ session.course_name }}</strong><br>
-                                        <small class="text-muted">{{ session.date|date:"Y-m-d" }} {{ session.start_time|time:"H:i" }}-{{ session.end_time|time:"H:i" }}</small><br>
-                                        <small>
-                                            Department: {{ session.department.name|default:"N/A" }} |
-                                            Option: {{ session.option.name|default:"N/A" }}
-                                        </small><br>
-                                        <small>Attendance: {{ session.attendance_count|default:"0" }} students</small>
-                                        <a href="{% url 'past_session_attendance' session.id %}" class="btn btn-sm btn-primary mt-2">View Details</a>
-                                    </li>
-                                    {% empty %}
-                                    <li class="list-group-item">No past sessions.</li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
+                        <div class="card-body">
+                            <ul class="list-group list-group-flush" id="pastSessions">
+                                {% for session in past_sessions %}
+                                <li class="list-group-item {% if forloop.counter > 3 %}d-none{% endif %}">
+                                    <strong>{{ session.course_name }}</strong><br>
+                                    <small class="text-muted">{{ session.date|date:"Y-m-d" }} {{ session.start_time|time:"H:i" }}-{{ session.end_time|time:"H:i" }}</small><br>
+                                    <small>
+                                        Department: {{ session.department.name|default:"N/A" }} |
+                                        Option: {{ session.option.name|default:"N/A" }}
+                                    </small><br>
+                                    <small>Attendance: {{ session.attendance_count|default:"0" }} students</small>
+                                    <a href="{% url 'past_session_attendance' session.id %}" class="btn btn-sm btn-primary mt-2">View Details</a>
+                                   </li>
+    {% endfor %}
+</ul>
+{% if show_more_past %}
+    <button class="btn btn-primary mt-3" id="togglePastSessions" data-total="{{ total_past_sessions }}">Show More</button>
+{% endif %}
                         </div>
                     </div>
                 </div>
@@ -187,9 +180,8 @@
 </div>
 {% endblock %}
 
-
-
 {% block extra_js %}
+<script src="{% static 'js/staff_dashboard.js' %}"></script>
 <script>
 function updateQRCodeVisibility() {
     const now = new Date();
@@ -211,40 +203,47 @@ function updateQRCodeVisibility() {
     });
 }
 
-
 // Update QR code visibility every minute
 setInterval(updateQRCodeVisibility, 60000);
 
-
 // Initial update
 updateQRCodeVisibility();
+
+
+// Toggle visibility of sessions
+function toggleSessions(buttonId, listId) {
+    const button = document.getElementById(buttonId);
+    const list = document.getElementById(listId);
+    const items = list.querySelectorAll('li');
+
+    console.log(`Button: ${buttonId}, List: ${listId}, Items: ${items.length}`);
+
+    if (button) {
+        button.addEventListener('click', function() {
+            console.log('Button clicked');
+            const isShowingMore = button.textContent.trim() === 'Show More';
+            console.log(`isShowingMore: ${isShowingMore}`);
+            
+            items.forEach((item, index) => {
+                if (index >= 3) {
+                    console.log(`Toggling item ${index}`);
+                    item.classList.toggle('d-none', !isShowingMore);
+                }
+            });
+
+            button.textContent = isShowingMore ? 'Show Less' : 'Show More';
+        });
+    } else {
+        console.log(`Button ${buttonId} not found`);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM Content Loaded');
+    toggleSessions('toggleUpcomingSessions', 'upcomingSessions');
+    toggleSessions('togglePastSessions', 'pastSessions');
+});
+
 </script>
 {% endblock %}
 
-{% block extra_css %}
-<style>
-    .scrollable-sessions {
-        max-height: 400px;
-        overflow-y: auto;
-        scrollbar-width: thin;
-        scrollbar-color: #888 #f1f1f1;
-    }
-
-    .scrollable-sessions::-webkit-scrollbar {
-        width: 5px;
-    }
-
-    .scrollable-sessions::-webkit-scrollbar-track {
-        background: #f1f1f1;
-    }
-
-    .scrollable-sessions::-webkit-scrollbar-thumb {
-        background: #888;
-    }
-
-    .scrollable-sessions::-webkit-scrollbar-thumb:hover {
-        background: #555;
-    }
-
-</style>
-{% endblock %}

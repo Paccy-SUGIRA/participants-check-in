@@ -32,4 +32,9 @@
         {% endfor %}
     </tbody>
 </table>
+{% block bottom_button %}
+<div class="text-center mt-5">
+    <a href="{% url 'admin_dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+</div>
+{% endblock %}
 {% endblock %}

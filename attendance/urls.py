@@ -24,6 +24,7 @@ urlpatterns = [
     # path('generate-reports/', views.generate_reports_view, name='generate_reports'),
     path('get_options/', views.get_options, name='get_options'),
     path('get_class_and_levels/', views.get_class_and_levels, name='get_class_and_levels'),
+     path('export-pdf-report/', views.export_pdf_report, name='export_pdf_report'),
 
     # Admin routes
     path('admin-dashboard/', admin_dashboard.admin_dashboard, name='admin_dashboard'),
@@ -53,6 +54,9 @@ urlpatterns = [
     path('staff/session/<int:session_id>/', staff_dashboard.staff_session_detail, name='staff_session_detail'),
     path('enable_second_scan/<int:session_id>/enable-second-scan/', staff_dashboard.enable_second_scan, name='enable_second_scan'),
     path('staff/course-attendance-overview/', staff_dashboard.course_attendance_overview, name='course_attendance_overview'),
+
+    path('detailed-report/', staff_dashboard.detailed_attendance_report, name='detailed_attendance_report'),
+    path('export-pdf-report/', staff_dashboard.export_pdf_report, name='export_pdf_report'),
 
 
     # Student routes

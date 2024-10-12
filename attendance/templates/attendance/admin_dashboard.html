@@ -109,36 +109,24 @@
                         <!-- Notification Bell Icon -->
                         <div class="dropdown">
                             <button class="btn btn-sm btn-outline-warning position-relative" id="notificationBell" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-bell-fill fs-5"></i> <!-- Bell icon -->
+                                <i class="bi bi-bell-fill fs-5"></i>
                                 {% if unread_notifications > 0 %}
-                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                                        {{ unread_notifications }}
-                                        <span class="visually-hidden">unread messages</span>
-                                    </span>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                    {{ unread_notifications }}
+                                    <span class="visually-hidden">unread messages</span>
+                                </span>
                                 {% endif %}
                             </button>
-                            
                             <ul class="dropdown-menu dropdown-menu-end p-3" aria-labelledby="notificationBell" style="width: 300px;">
                                 <li class="dropdown-header">Recent Announcements</li>
-                                {% for notification in notifications %}
-                                <li>
-                                    <a class="dropdown-item" href="{{ notification.link }}">
-                                        {{ notification.message|truncatewords:7 }}
-                                        <br><small class="text-muted">{{ notification.created_at|date:"M d, Y H:i" }}</small>
-                                    </a>
-                                    <a class="dropdown-item" href="{ url %'view_announcement' notification.id %}">
-                                </li>
-                                {% empty %}
-                                <li class="dropdown-item">No new announcements</li>
-                                {% endfor %}
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
-                                    <a class="dropdown-item text-center" href="{% url 'view_announcements' %}">See all announcements</a>
+                                    <a class="dropdown-item text-center" href="{% url 'view_announcements' %}">view new announcements</a>
                                     <a href="{% url 'create_announcement' %}" class="btn btn-primary">Create Announcement</a>
-                                </li> 
-
+                                </li>
                             </ul>
                         </div>
+                        
                     </div>
                 </div>
             </div>
@@ -223,7 +211,7 @@
                                                 <th><a href="#" class="sort-link" data-sort="course">Course</a></th>
                                                 <th><a href="#" class="sort-link" data-sort="date">Date</a></th>
                                                 <th><a href="#" class="sort-link" data-sort="time">Time</a></th>
-                                                <th><a href="#" class="sort-link" data-sort="rate">Attendance Rate</a></th>
+                                      
                                                 <th>Action</th>
                                             </tr>
                                         </thead>
@@ -304,38 +292,6 @@
 
 
 </script>
-
-  
-            <!-- Additional dashboard widgets -->
-            <div class="row">
-                <div class="col-md-6 mb-4">
-                    <div class="card">
-                        <div class="card-header">
-                            Attendance Trends
-                        </div>
-                        <div class="card-body">
-                            <!-- You can integrate a chart or graph here -->
-                            <p>Attendance trends chart will be displayed here.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush">
-                        {% for activity in recent_activities %}
-                        <li class="list-group-item">
-                            <small class="text-muted">{{ activity.timestamp|date:"F d, Y H:i" }}</small><br>
-                            {{ activity.description }}
-                        </li>
-                        {% empty %}
-                        <li class="list-group-item">No recent activities.</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-                
-            </div>
-        </main>
-    </div>
-</div>
 
 {% endblock %}
 

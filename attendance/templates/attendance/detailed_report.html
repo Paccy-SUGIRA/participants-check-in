@@ -1,0 +1,64 @@
+{% extends 'attendance/base.html' %}
+
+{% block content %}
+<div class="container mx-auto px-4">
+    <h1 class="text-2xl font-bold mb-4">Detailed Attendance Report</h1>
+
+    <!-- Report Description -->
+    <div class="report-description mb-4">
+        <p><strong>Course:</strong> {{ course_name }}</p>
+        <p><strong>Lecturer:</strong> {{ lecturer_name }}</p>
+        <p><strong>Date Range:</strong> {{ start_date|date:"F d, Y" }} to {{ end_date|date:"F d, Y" }}</p>
+    </div>
+
+    <!-- Form for selecting date range -->
+    <form method="GET" action="" class="mb-4">
+        <div class="form-group">
+            <label for="start-date">Start Date:</label>
+            <input type="date" id="start-date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="end-date">End Date:</label>
+            <input type="date" id="end-date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary mt-2">Filter</button>
+    </form>
+
+    <!-- Export button -->
+    <a href="{% url 'export_pdf_report' %}?start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}" class="btn btn-secondary mb-4">
+        Export to PDF
+    </a>
+
+    <!-- Display the filtered report data here -->
+    {% if session_stats %}
+    <div class="report-section mt-4">
+        <table class="table table-striped mt-4">
+            <thead>
+                <tr>
+                    <th>Course</th>
+                    <th>Date</th>
+                    <th>Total Students</th>
+                    <th>Attendance Count</th>
+                    <th>Attendance Rate</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for session_stat in session_stats %}
+                <tr>
+                    <td>{{ session_stat.session.course_name }}</td>
+                    <td>{{ session_stat.session.date }}</td>
+                    <td>{{ session_stat.total_students }}</td>
+                    <td>{{ session_stat.attendance_count }}</td>
+                    <td>{{ session_stat.attendance_rate }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="mt-4">No attendance data available for the selected period.</p>
+    {% endif %}
+</div>
+{% endblock %}

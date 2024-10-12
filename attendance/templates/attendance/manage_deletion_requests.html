@@ -38,4 +38,9 @@
         <button type="submit" name="action" value="reject" class="btn btn-secondary">Reject Selected</button>
     </div>
 </form>
+{% block bottom_button %}
+<div class="text-center mt-5">
+    <a href="{% url 'admin_dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+</div>
+{% endblock %}
 {% endblock %}

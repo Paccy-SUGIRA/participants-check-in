@@ -5,34 +5,62 @@
 {% block content %}
 <div class="container">
     <h2>User Management</h2>
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Username</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for user in users %}
-            <tr>
-                <td>{{ user.username }}</td>
-                <td>{{ user.email }}</td>
-                <td>{{ user.role }}</td>
-                <td>{% if user.is_frozen %}Frozen{% else %}Active{% endif %}</td>
-                <td>
-                    <form method="post" action="{% url 'toggle_freeze_user' user.id %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-sm {% if user.is_frozen %}btn-success{% else %}btn-warning{% endif %}">
-                            {% if user.is_frozen %}Unfreeze{% else %}Freeze{% endif %}
-                        </button>
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+
+    <!-- Search form -->
+    <form method="GET" class="mb-3">
+        <div class="row">
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control" placeholder="Search by username, email, or role" value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary">Search</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Scrollable table with max-height -->
+    <div style="max-height: 400px; overflow-y: auto;">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.role }}</td>
+                    <td>{% if user.is_frozen %}Frozen{% else %}Active{% endif %}</td>
+                    <td>
+                        <form method="post" action="{% url 'toggle_freeze_user' user.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm {% if user.is_frozen %}btn-success{% else %}btn-warning{% endif %}">
+                                {% if user.is_frozen %}Unfreeze{% else %}Freeze{% endif %}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center">No users found</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Back to Dashboard button -->
+    {% block bottom_button %}
+    <div class="text-center mt-5">
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+    </div>
+    {% endblock %}
 </div>
+
 {% endblock %}

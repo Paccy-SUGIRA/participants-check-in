@@ -62,4 +62,11 @@
         <p>Please contact the administrator if you believe this is an error.</p>
     {% endif %}
 </div>
+{% block bottom_button %}
+<div class="text-center mt-5">
+    <a href="{% url 'staff_dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+</div>
 {% endblock %}
+
+{% endblock %}
+

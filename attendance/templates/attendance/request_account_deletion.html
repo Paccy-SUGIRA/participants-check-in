@@ -9,4 +9,10 @@
     {% csrf_token %}
     <button type="submit" class="btn btn-danger">Request Deletion</button>
 </form>
+
+{% block bottom_button %}
+<div class="text-center mt-5">
+    <a href="{% url 'staff_dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+</div>
+{% endblock %}
 {% endblock %}
